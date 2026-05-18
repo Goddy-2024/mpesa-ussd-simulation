@@ -1,49 +1,48 @@
 // server.js
-import express from 'express';
-import bodyParser from 'body-parser';
-import { getNextPage, getPageContent } from './config/utils.js';
+import express from "express";
+import bodyParser from "body-parser";
+import { getNextPage, getPageContent } from "./config/utils.js";
 
 const app = express();
 app.use(bodyParser.urlencoded({ extended: false }));
 
 // Persistent session memory
 const sessions = {};
-app.use((req, res, next)=>{
+app.use((req, res, next) => {
   console.log(`AT sent a ${req.method} request of URL ${req.url}`);
   next();
-})
-app.post('/mpesa-simulation', (req, res) => {
+});
+app.post("/mpesa-simulation", (req, res) => {
   const { sessionId, text } = req.body;
-  const inputs = text ? text.split('*') : [];
-
+  const inputs = text ? text.split("*") : [];
 
   // Initialize session
   if (!sessions[sessionId]) {
-    sessions[sessionId] = { currentPage: 'landingPage', history: [], data: {} };
+    sessions[sessionId] = { currentPage: "landingPage", history: [], data: {} };
   }
 
   const session = sessions[sessionId];
 
   // If first request, show landing page
-  if (text === '') {
-    return res.send(`CON ${getPageContent('landingPage', session)}`);
+  if (text === "") {
+    return res.send(`CON ${getPageContent("landingPage", session)}`);
   }
 
   const userInput = inputs.at(-1); // last user input
   let nextPage = getNextPage(session, userInput);
 
   // Handle deep flows (example: Send Money)
-  if (session.currentPage === 'sendMoney.toMpesa.step1') {
+  if (session.currentPage === "sendMoney.toMpesa.step1") {
     session.data.phone = userInput;
-    nextPage = 'sendMoney.toMpesa.step2';
-  } else if (session.currentPage === 'sendMoney.toMpesa.step2') {
+    nextPage = "sendMoney.toMpesa.step2";
+  } else if (session.currentPage === "sendMoney.toMpesa.step2") {
     session.data.amount = userInput;
-    nextPage = 'sendMoney.toMpesa.confirm';
-  } else if (session.currentPage === 'sendMoney.toMpesa.confirm') {
-    if (userInput === '1') {
-      nextPage = 'sendMoney.toMpesa.success';
+    nextPage = "sendMoney.toMpesa.confirm";
+  } else if (session.currentPage === "sendMoney.toMpesa.confirm") {
+    if (userInput === "1") {
+      nextPage = "sendMoney.toMpesa.success";
     } else {
-      nextPage = 'landingPage';
+      nextPage = "landingPage";
     }
   }
 
@@ -54,8 +53,8 @@ app.post('/mpesa-simulation', (req, res) => {
   const content = getPageContent(nextPage, session);
 
   // Decide if the session ends or continues
-  const isEnd = nextPage.endsWith('success') || nextPage === 'errorPage';
-  const prefix = isEnd ? 'END' : 'CON';
+  const isEnd = nextPage.endsWith("success") || nextPage === "errorPage";
+  const prefix = isEnd ? "END" : "CON";
 
   return res.send(`${prefix} ${content}`);
 });
